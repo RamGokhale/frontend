@@ -1,0 +1,66 @@
+name: Frontend CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Package dist zip backup (7 days)
+        run: zip -rq frontend-dist.zip dist
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist-${{ github.sha }}
+          path: frontend-dist.zip
+          retention-days: 7
+
+  cd:
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+
+      - name: Build and publish frontend dist to all ASG EC2 servers via SSM
+        env:
+          REPO_URL: https://github.com/${{ github.repository }}.git
+        run: |
+          DEPLOY_CMD="su - ubuntu -c 'set -e; if [ ! -d /home/ubuntu/frontend/.git ]; then git clone $REPO_URL /home/ubuntu/frontend; fi; cd /home/ubuntu/frontend; git fetch origin main; git reset --hard origin/main; npm ci; npm run build; sudo mkdir -p /var/www/frontend; sudo rm -rf /var/www/frontend/dist; sudo cp -r dist /var/www/frontend/dist' && sudo systemctl reload nginx"
+          PARAMS=$(jq -n --arg cmd "$DEPLOY_CMD" '{commands: [$cmd]}')
+          aws ssm send-command \
+            --document-name "AWS-RunShellScript" \
+            --targets "Key=tag:aws:autoscaling:groupName,Values=backend-asg" \
+            --parameters "$PARAMS"
