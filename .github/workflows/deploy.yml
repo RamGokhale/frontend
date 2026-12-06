@@ -57,10 +57,33 @@ jobs:
       - name: Build and publish frontend dist to all ASG EC2 servers via SSM
         env:
           REPO_URL: https://github.com/${{ github.repository }}.git
+          SHA: ${{ github.sha }}
         run: |
           DEPLOY_CMD="su - ubuntu -c 'set -e; if [ ! -d /home/ubuntu/frontend/.git ]; then git clone $REPO_URL /home/ubuntu/frontend; fi; cd /home/ubuntu/frontend; git fetch origin main; git reset --hard origin/main; npm ci; npm run build; sudo mkdir -p /var/www/frontend; sudo rm -rf /var/www/frontend/dist; sudo cp -r dist /var/www/frontend/dist' && sudo systemctl reload nginx"
           PARAMS=$(jq -n --arg cmd "$DEPLOY_CMD" '{commands: [$cmd]}')
-          aws ssm send-command \
+
+          CMD_ID=$(aws ssm send-command \
             --document-name "AWS-RunShellScript" \
+            --comment "Frontend Deploy ($SHA)" \
             --targets "Key=tag:aws:autoscaling:groupName,Values=backend-asg" \
-            --parameters "$PARAMS"
+            --parameters "$PARAMS" \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "SSM Command ID: $CMD_ID"
+
+          for i in $(seq 1 36); do
+            STATUS=$(aws ssm list-commands --command-id "$CMD_ID" --query "Commands[0].Status" --output text)
+            echo "Status ($i): $STATUS"
+            if [ "$STATUS" = "Success" ]; then
+              exit 0
+            fi
+            if [ "$STATUS" != "Pending" ] && [ "$STATUS" != "InProgress" ] && [ "$STATUS" != "Delayed" ]; then
+              aws ssm list-command-invocations --command-id "$CMD_ID" --details
+              exit 1
+            fi
+            sleep 5
+          done
+
+          echo "Timed out waiting for SSM deployment"
+          exit 1
