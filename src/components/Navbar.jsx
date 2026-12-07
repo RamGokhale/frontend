@@ -1,4 +1,12 @@
+import { NavLink } from "react-router-dom";
 import { SkeletonBox } from "./Skeletons.jsx";
+
+const navLinkClass = ({ isActive }) =>
+  `rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+    isActive
+      ? "border border-amber-500/40 bg-amber-500/15 text-amber-300"
+      : "border border-slate-800 bg-slate-900/60 text-slate-300 hover:bg-slate-800"
+  }`;
 
 export default function Navbar({ user, syncing, onRefresh, onSignOut }) {
   return (
@@ -34,7 +42,16 @@ export default function Navbar({ user, syncing, onRefresh, onSignOut }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <nav className="flex items-center gap-2">
+          <NavLink to="/dashboard" className={navLinkClass}>
+            My Wallet
+          </NavLink>
+          <NavLink to="/explorer" className={navLinkClass}>
+            1M Explorer &amp; Load
+          </NavLink>
+        </nav>
+
         <button
           type="button"
           onClick={onRefresh}

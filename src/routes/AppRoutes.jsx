@@ -6,6 +6,7 @@ import LoginPage from "../pages/LoginPage.jsx";
 
 const SignupPage = lazy(() => import("../pages/SignupPage.jsx"));
 const DashboardPage = lazy(() => import("../pages/DashboardPage.jsx"));
+const ExplorerPage = lazy(() => import("../pages/ExplorerPage.jsx"));
 
 export default function AppRoutes() {
   return (
@@ -34,6 +35,16 @@ export default function AppRoutes() {
           <ProtectedRoute>
             <Suspense fallback={<DashboardSkeleton />}>
               <DashboardPage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/explorer"
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<DashboardSkeleton />}>
+              <ExplorerPage />
             </Suspense>
           </ProtectedRoute>
         }
