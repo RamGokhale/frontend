@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
   fetchProfile,
-  fetchServerHealth,
   loginRequest,
   logoutRequest,
   signupRequest
@@ -36,20 +35,6 @@ export const useProfileQuery = () =>
     },
     enabled: hasActiveSession(),
     initialData: () => getCachedSession()?.user || undefined
-  });
-
-export const useServerHealthQuery = () =>
-  useQuery({
-    queryKey: ["server", "health"],
-    queryFn: async ({ signal }) => {
-      const res = await fetchServerHealth(signal);
-      const prev = getCachedSession() || {};
-      setCachedSession({ ...prev, serverInfo: res.data });
-      return res.data;
-    },
-    enabled: hasActiveSession(),
-    staleTime: 10 * 1000,
-    initialData: () => getCachedSession()?.serverInfo || undefined
   });
 
 export const useLoginMutation = () => {

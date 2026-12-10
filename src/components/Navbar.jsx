@@ -2,36 +2,36 @@ import { NavLink } from "react-router-dom";
 import { SkeletonBox } from "./Skeletons.jsx";
 
 const navLinkClass = ({ isActive }) =>
-  `rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+  `rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
     isActive
-      ? "border border-amber-500/40 bg-amber-500/15 text-amber-300"
-      : "border border-slate-800 bg-slate-900/60 text-slate-300 hover:bg-slate-800"
+      ? "bg-indigo-600 text-white shadow-sm"
+      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
   }`;
 
 export default function Navbar({ user, syncing, onRefresh, onSignOut }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 px-6 py-4 backdrop-blur">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15 text-lg font-bold text-amber-400">
+    <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-sm">
+      <div className="flex items-center gap-3.5">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-extrabold text-white shadow-sm">
           C
         </div>
         <div>
           {user ? (
             <>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-white">Welcome, {user.fullName}</h1>
+                <h1 className="text-base font-bold text-slate-900">Welcome, {user.fullName}</h1>
                 {user.role && (
-                  <span className="rounded-full border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-medium uppercase text-indigo-300">
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-indigo-700 ring-1 ring-indigo-200">
                     {user.role}
                   </span>
                 )}
                 {syncing && (
-                  <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300 animate-pulse">
+                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 animate-pulse">
                     Syncing...
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400">{user.email}</p>
+              <p className="text-xs text-slate-500">{user.email}</p>
             </>
           ) : (
             <div className="space-y-1.5">
@@ -43,12 +43,12 @@ export default function Navbar({ user, syncing, onRefresh, onSignOut }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <nav className="flex items-center gap-2">
+        <nav className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
           <NavLink to="/dashboard" className={navLinkClass}>
             My Wallet
           </NavLink>
           <NavLink to="/explorer" className={navLinkClass}>
-            1M Explorer &amp; Load
+            Scale &amp; Cloud Monitor
           </NavLink>
         </nav>
 
@@ -56,16 +56,16 @@ export default function Navbar({ user, syncing, onRefresh, onSignOut }) {
           type="button"
           onClick={onRefresh}
           disabled={syncing}
-          className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:opacity-60"
+          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
         >
-          Refresh Data
+          Refresh
         </button>
         <button
           type="button"
           onClick={onSignOut}
-          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
         >
-          Clear Session
+          Sign Out
         </button>
       </div>
     </header>

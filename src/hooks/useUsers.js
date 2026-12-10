@@ -1,6 +1,24 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchScaleStats, fetchUserDetail, fetchUsersList } from "../services/users.service.js";
+import {
+  fetchInfraMetrics,
+  fetchScaleStats,
+  fetchUserDetail,
+  fetchUsersList
+} from "../services/users.service.js";
 import { hasActiveSession } from "../utils/storage.js";
+
+const INFRA_REFRESH_MS = 30 * 1000;
+
+export const useInfraMetricsQuery = (autoRefresh = true) =>
+  useQuery({
+    queryKey: ["infra", "overview"],
+    queryFn: async ({ signal }) => {
+      const res = await fetchInfraMetrics(signal);
+      return res.data;
+    },
+    enabled: hasActiveSession(),
+    refetchInterval: autoRefresh ? INFRA_REFRESH_MS : false
+  });
 
 export const useScaleStatsQuery = () =>
   useQuery({

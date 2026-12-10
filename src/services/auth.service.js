@@ -11,6 +11,3 @@ export const logoutRequest = () =>
 
 export const fetchProfile = (signal) =>
   apiClient.get("/auth/me", { signal });
-
-export const fetchServerHealth = (signal) =>
-  apiClient.get("/health", { signal });
