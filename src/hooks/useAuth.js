@@ -4,19 +4,29 @@ import {
   fetchProfile,
   fetchServerHealth,
   loginRequest,
+  logoutRequest,
   signupRequest
 } from "../services/auth.service.js";
 import {
   clearSessionStorage,
   getCachedSession,
-  getToken,
-  setCachedSession,
-  setToken
+  hasActiveSession,
+  setCachedSession
 } from "../utils/storage.js";
 
-export const useProfileQuery = () => {
-  const token = getToken();
-  return useQuery({
+const syncAuthSuccess = (queryClient, navigate, user, banner) => {
+  setCachedSession({
+    user,
+    wallet: { balance: user.walletBalance ?? 0, transactions: [] }
+  });
+  queryClient.setQueryData(["auth", "profile"], user);
+  queryClient.setQueryData(["auth", "banner"], banner);
+  queryClient.invalidateQueries({ queryKey: ["wallet"] });
+  navigate("/dashboard", { replace: true });
+};
+
+export const useProfileQuery = () =>
+  useQuery({
     queryKey: ["auth", "profile"],
     queryFn: async ({ signal }) => {
       const res = await fetchProfile(signal);
@@ -24,14 +34,12 @@ export const useProfileQuery = () => {
       setCachedSession({ ...prev, user: res.data });
       return res.data;
     },
-    enabled: Boolean(token),
+    enabled: hasActiveSession(),
     initialData: () => getCachedSession()?.user || undefined
   });
-};
 
-export const useServerHealthQuery = () => {
-  const token = getToken();
-  return useQuery({
+export const useServerHealthQuery = () =>
+  useQuery({
     queryKey: ["server", "health"],
     queryFn: async ({ signal }) => {
       const res = await fetchServerHealth(signal);
@@ -39,11 +47,10 @@ export const useServerHealthQuery = () => {
       setCachedSession({ ...prev, serverInfo: res.data });
       return res.data;
     },
-    enabled: Boolean(token),
+    enabled: hasActiveSession(),
     staleTime: 10 * 1000,
     initialData: () => getCachedSession()?.serverInfo || undefined
   });
-};
 
 export const useLoginMutation = () => {
   const queryClient = useQueryClient();
@@ -52,16 +59,8 @@ export const useLoginMutation = () => {
   return useMutation({
     mutationFn: (payload) => loginRequest(payload),
     onSuccess: (res) => {
-      const { user, accessToken, dailyReward } = res.data;
-      setToken(accessToken);
-      setCachedSession({
-        user,
-        wallet: { balance: user.walletBalance ?? 0, transactions: [] }
-      });
-      queryClient.setQueryData(["auth", "profile"], user);
-      queryClient.setQueryData(["auth", "banner"], { type: "login", dailyReward });
-      queryClient.invalidateQueries({ queryKey: ["wallet"] });
-      navigate("/dashboard", { replace: true });
+      const { user, dailyReward } = res.data;
+      syncAuthSuccess(queryClient, navigate, user, { type: "login", dailyReward });
     }
   });
 };
@@ -73,16 +72,7 @@ export const useSignupMutation = () => {
   return useMutation({
     mutationFn: (payload) => signupRequest(payload),
     onSuccess: (res) => {
-      const { user, accessToken } = res.data;
-      setToken(accessToken);
-      setCachedSession({
-        user,
-        wallet: { balance: user.walletBalance ?? 0, transactions: [] }
-      });
-      queryClient.setQueryData(["auth", "profile"], user);
-      queryClient.setQueryData(["auth", "banner"], { type: "signup" });
-      queryClient.invalidateQueries({ queryKey: ["wallet"] });
-      navigate("/dashboard", { replace: true });
+      syncAuthSuccess(queryClient, navigate, res.data.user, { type: "signup" });
     }
   });
 };
@@ -91,7 +81,8 @@ export const useSignOut = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  return () => {
+  return async () => {
+    await logoutRequest().catch(() => {});
     clearSessionStorage();
     queryClient.clear();
     navigate("/login", { replace: true });

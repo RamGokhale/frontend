@@ -1,15 +1,15 @@
 import { Navigate } from "react-router-dom";
-import { getToken } from "../utils/storage.js";
+import { hasActiveSession } from "../utils/storage.js";
 
 export function ProtectedRoute({ children }) {
-  if (!getToken()) {
+  if (!hasActiveSession()) {
     return <Navigate to="/login" replace />;
   }
   return children;
 }
 
 export function GuestRoute({ children }) {
-  if (getToken()) {
+  if (hasActiveSession()) {
     return <Navigate to="/dashboard" replace />;
   }
   return children;
